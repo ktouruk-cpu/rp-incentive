@@ -734,14 +734,15 @@ function infoModal(){
 }
 
 /* ---------- client request ---------- */
-let RQ={hotels:[],visitsB:[],mealsB:[]},FORMDONE=false;
+let RQ={hotels:[],hotelsW:[],visitsB:[],mealsB:[]},FORMDONE=false;
 const AIRPORTS=['히드로 (LHR)','개트윅 (LGW)','스탠스테드 (STN)','루턴 (LTN)','런던 시티 (LCY)','기타'];
 function rqField(k,l,type,req,ph){return`<label class="fld"><span>${l}${req?' *':''}</span>${type==='area'?`<textarea id="rq-${k}" data-rq="${k}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(RQ[k]||'')}</textarea>`:type==='sel'?`<select id="rq-${k}" data-rq="${k}"><option value="">선택</option>${req.map?'':''}</select>`:`<input id="rq-${k}" data-rq="${k}" type="${type||'text'}" value="${esc(RQ[k]||'')}"${type==='number'?' inputmode="decimal"':''}${ph?` placeholder="${esc(ph)}"`:''}>`}</label>`}
 function rqSel(k,l,opts){return`<label class="fld"><span>${l}</span><select id="rq-${k}" data-rq="${k}"><option value="">선택</option>${opts.map(o=>`<option${o===RQ[k]?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`}
 function yn(k,l,opts){opts=opts||['필요','필요 없음'];return`<div class="fld"><span>${l}</span><div class="rad">${opts.map(o=>`<label><input type="radio" name="rq-${k}" data-rq="${k}" value="${esc(o)}"${RQ[k]===o?' checked':''}><span>${esc(o)}</span></label>`).join('')}</div></div>`}
 function lf(list,i,k,l,type,ph){const v=(RQ[list][i]||{})[k]||'';return`<label class="fld"><span>${l}</span>${type==='area'?`<textarea data-rl="${list}" data-ri="${i}" data-rf="${k}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(v)}</textarea>`:`<input data-rl="${list}" data-ri="${i}" data-rf="${k}" type="${type||'text'}" value="${esc(v)}"${type==='date'&&RQ.start?` min="${esc(RQ.start)}" max="${esc(RQ.end||'')}"`:''}${ph?` placeholder="${esc(ph)}"`:''}>`}</label>`}
 const LISTS={
-  hotels:{add:'+ 호텔 추가',body:i=>`${lf('hotels',i,'name','호텔 이름')}${lf('hotels',i,'addr','주소 또는 포스트코드')}<div class="g2">${lf('hotels',i,'cin','체크인','date')}${lf('hotels',i,'cout','체크아웃','date')}</div>${lf('hotels',i,'note','상세 메모','area','예: 객실 구성, 조식 포함 여부, 예약 담당자 연락처')}`},
+  hotelsW:{add:'+ 수배 원하는 호텔 추가',body:i=>`<div class="g2">${lf('hotelsW',i,'cin','체크인','date')}${lf('hotelsW',i,'cout','체크아웃','date')}</div>${lf('hotelsW',i,'area','원하는 지역','',  '예: 런던 존 1, 옥스퍼드 시내')}<div class="g2">${lf('hotelsW',i,'rooms','객실 수·구성','','예: 트윈 24실 + 싱글 2실')}${lf('hotelsW',i,'budget','1박 예산','','예: 1실 £180 이하')}</div>${lf('hotelsW',i,'cond','원하는 조건','area','예: 모든 방이 같은 층, 조식 포함, 4성급')}`},
+  hotels:{add:'+ 이미 예약한 호텔 추가',body:i=>`${lf('hotels',i,'name','호텔 이름')}${lf('hotels',i,'addr','주소 또는 포스트코드')}<div class="g2">${lf('hotels',i,'cin','체크인','date')}${lf('hotels',i,'cout','체크아웃','date')}</div>${lf('hotels',i,'note','상세 메모','area','예: 객실 구성, 조식 포함 여부, 예약 담당자 연락처')}`},
   visitsB:{add:'+ 이미 수배한 기관 추가',body:i=>`<div class="g3">${lf('visitsB',i,'date','날짜','date')}${lf('visitsB',i,'start','시작','time')}${lf('visitsB',i,'end','종료','time')}</div>${lf('visitsB',i,'name','기관 이름')}${lf('visitsB',i,'addr','주소 또는 포스트코드')}${lf('visitsB',i,'program','프로그램 내용','area','가이드가 설명할 수 있게 자세히 적어 주세요')}`},
   mealsB:{add:'+ 이미 예약한 식당 추가',body:i=>`<div class="g2">${lf('mealsB',i,'date','날짜','date')}${lf('mealsB',i,'time','시간','time')}</div>${lf('mealsB',i,'name','식당 이름')}${lf('mealsB',i,'addr','주소 또는 포스트코드')}${lf('mealsB',i,'note','메뉴·메모','area')}`}
 };
@@ -763,9 +764,9 @@ function renderReq(){
     ${yn('pick','공항 픽업 (도착)')}${RQ.pick==='필요'?`<div class="sub g3">${rqField('pickFlight','도착 항공편','',1,'예: KE907')}${rqSel('pickAirport','공항',AIRPORTS)}${rqField('pickTime','도착 일시','datetime-local')}</div>`:''}
     ${yn('drop','공항 드롭 (출국)')}${RQ.drop==='필요'?`<div class="sub g3">${rqField('dropFlight','출국 항공편','',1,'예: KE908')}${rqSel('dropAirport','공항',AIRPORTS)}${rqField('dropTime','출발 일시','datetime-local')}</div>`:''}</section>
    <section class="fs"><h3>3. 호텔</h3>
-    ${yn('hotelMode','호텔 예약',['이미 예약함','수배 원함','필요 없음'])}
-    ${RQ.hotelMode==='이미 예약함'?`<div class="sub">${listBlock('hotels')}</div>`:''}
-    ${RQ.hotelMode==='수배 원함'?`<div class="sub">${rqField('hotelArea','원하는 지역','',0,'예: 런던 존 1, 옥스퍼드 서커스 근처')}${rqField('hotelCond','원하는 조건','area',0,'예: 전원 트윈룸, 모든 방이 같은 층, 조식 포함, 4성급')}${rqField('hotelBudget','1박 예산','',0,'예: 1실 £180 이하')}</div>`:''}</section>
+    <p class="note">일정 중 묵는 호텔을 모두 적어 주세요. 이미 예약한 곳과 저희가 수배할 곳이 섞여 있어도 돼요. 호텔이 필요 없으면 비워 두세요.</p>
+    <div class="fld"><span>이미 예약한 호텔</span></div>${listBlock('hotels')}
+    <div class="fld"><span>저희에게 수배를 원하는 호텔</span></div>${listBlock('hotelsW')}</section>
    <section class="fs"><h3>4. 기관 방문</h3>
     <div class="fld"><span>이미 수배한 기관</span></div>${listBlock('visitsB')}
     ${yn('visitWant','우리에게 기관 수배를 원하나요',['원함','원하지 않음'])}
@@ -795,8 +796,8 @@ async function submitRQ(){
   if(need.length){toast('필수: '+need.map(z=>z[1]).join(', '));return}
   if(!S.db){toast('저장할 수 없어요');return}
   const id=nid(),clean=a=>(a||[]).filter(x=>Object.values(x).some(filled));
-  await put('requests/'+id,{...r,hotels:clean(r.hotels),visitsB:clean(r.visitsB),mealsB:clean(r.mealsB),id,at:Date.now()});
-  RQ={hotels:[],visitsB:[],mealsB:[]};if(FORM){FORMDONE=true;$('#v-req').innerHTML='<div class="thanks"><h1>요청서를 받았어요</h1><p>빨간바지 투어 런던 오피스에서 확인하고 연락드릴게요. 감사합니다.</p></div>';window.scrollTo(0,0);return}toast('요청서를 받았어요');renderReq();
+  await put('requests/'+id,{...r,hotels:clean(r.hotels),hotelsW:clean(r.hotelsW),visitsB:clean(r.visitsB),mealsB:clean(r.mealsB),id,at:Date.now()});
+  RQ={hotels:[],hotelsW:[],visitsB:[],mealsB:[]};if(FORM){FORMDONE=true;$('#v-req').innerHTML='<div class="thanks"><h1>요청서를 받았어요</h1><p>빨간바지 투어 런던 오피스에서 확인하고 연락드릴게요. 감사합니다.</p></div>';window.scrollTo(0,0);return}toast('요청서를 받았어요');renderReq();
 }
 async function makeFromReq(rid){
   const r=S.reqs[rid];if(!r)return;const pid=nid(),now=Date.now();
@@ -809,6 +810,7 @@ async function makeFromReq(rid){
   (r.visitsB||[]).forEach(v=>its.push({type:'visit',date:v.date||r.start,start:v.start||'',end:v.end||'',title:v.name||'기관 방문',addr:v.addr||'',program:v.program||'',by:'고객측',status:'확정'}));
   (r.mealsB||[]).forEach(m=>its.push({type:'meal',date:m.date||r.start,start:m.time||'',title:m.name||'식당',addr:m.addr||'',note:m.note||'',by:'고객측',status:'확정'}));
   if(r.hotelMode==='수배 원함')tds.push(['호텔 수배',[r.hotelArea&&'지역: '+r.hotelArea,r.hotelCond&&'조건: '+r.hotelCond,r.hotelBudget&&'예산: '+r.hotelBudget].filter(Boolean).join('\n')]);
+  (r.hotelsW||[]).forEach(w=>{const per=[w.cin,w.cout].filter(Boolean).join(' ~ ');tds.push(['호텔 수배'+(per?' — '+per:'')+(w.area?' · '+w.area:''),[w.rooms&&'객실: '+w.rooms,w.budget&&'예산: '+w.budget,w.cond&&'조건: '+w.cond].filter(Boolean).join('\n')]);its.push({type:'hotel',date:w.cin||r.start,start:'',title:'호텔 (수배 중)'+(w.area?' · '+w.area:''),checkin:w.cin||'',checkout:w.cout||'',rooms:w.rooms||'',note:[w.budget&&'예산: '+w.budget,w.cond].filter(Boolean).join(' / '),by:'RP',status:'요청'})});
   if(r.visitWant==='원함'){tds.push(['기관 수배 — 1순위 '+r.v1,[r.v2&&'2순위: '+r.v2,r.v3&&'3순위: '+r.v3,r.vProgram&&'원하는 프로그램: '+r.vProgram,r.vDate&&'희망 날짜: '+r.vDate].filter(Boolean).join('\n')]);if(r.vDate)its.push({type:'visit',date:r.vDate,start:'',title:'기관 방문 (수배 중): '+r.v1,program:r.vProgram||'',by:'RP'})}
   if(r.mealWant==='원함')tds.push(['식당 수배',[r.mealBudget&&'한 끼 예산: '+r.mealBudget,r.mealCount&&'필요한 식사: '+r.mealCount,r.mealNote&&'메모: '+r.mealNote].filter(Boolean).join('\n')]);
   if(filled(r.etc))tds.push(['기타 요청 확인',r.etc]);
