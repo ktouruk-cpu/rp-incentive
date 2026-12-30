@@ -297,7 +297,12 @@ main .wrap{padding-block:18px 96px}
 
 <style>
 .plt{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
-.rct{max-width:640px}
+.rct{max-width:760px}
+.rct td{vertical-align:top}
+.cv{display:block;font-size:12px;color:var(--faint);margin-top:2px;min-height:14px}
+.cur{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cur button{border:0;border-radius:0;min-height:34px;padding:2px 10px;font-size:14px;background:var(--card)}
+.cur button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
 .plt td.auto{color:var(--mute)}
 small.auto{display:block;color:var(--faint);font-size:12px}
 .ot{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-size:13px;color:var(--mute)}
@@ -470,10 +475,11 @@ function dayPax(p,ds){return['cust','lead','guide','interp'].reduce((a,k)=>a+(hc
 function money(it){
   const p=S.projects[it.pid]||{},R=p.rates||{};
   if(it.by==='고객측'||it.status==='취소')return{b:0,r:0,c:0,q:0};
-  if(it.type==='meal'){const k=mealKind(it),q=filled(it.qty)?num(it.qty):dayPax(p,it.date);if(!k)return{b:0,r:0,c:0,q,kind:k};return{b:q*num(R[k+'_bid']),r:q*num(R[k+'_branch']),c:q*num(R[k+'_cost']),q,kind:k}}
+  if(it.type==='meal'){const k=mealKind(it),q=filled(it.qty)?num(it.qty):dayPax(p,it.date);if(!k)return{b:0,r:0,c:0,q,kind:k};return{b:q*rateG(p,k+'_bid'),r:q*rateG(p,k+'_branch'),c:q*rateG(p,k+'_cost'),q,kind:k}}
   return{b:num(it.bidU),r:num(it.branchU),c:num(it.costU),q:1};
 }
-function staffMoney(p,s){const R=p.rates||{},k=RK2[s.role],d=(s.days||[]).length,o=num(s.ot);if(!k)return{b:d*num(s.bid),r:d*num(s.branch),c:d*num(s.cost)};const f=t=>d*num(R[k+'_'+t])+(k==='driver'?0:o*num(R[k+'Ot_'+t]));return{b:f('bid'),r:f('branch'),c:f('cost')}}
+function rateG(p,key){const R=p.rates||{},v=num(R[key]),base=key.split('_')[0],fx=num(p.fx)||1900;return R[base+'_cur']==='KRW'?v/fx:v}
+function staffMoney(p,s){const R=p.rates||{},k=RK2[s.role],d=(s.days||[]).length,o=num(s.ot);if(!k)return{b:d*num(s.bid),r:d*num(s.branch),c:d*num(s.cost)};const f=t=>d*rateG(p,k+'_'+t)+(k==='driver'?0:o*rateG(p,k+'Ot_'+t));return{b:f('bid'),r:f('branch'),c:f('cost')}}
 function pl(p){
   let b=0,r=0,c=0,paid=0,cost=0;
   itemsOf(p.id).forEach(it=>{if(it.status==='취소')return;const x=money(it);b+=x.b;r+=x.r;c+=x.c;if(it.paid)paid+=x.c});
@@ -673,8 +679,8 @@ const RATES=[['guide','가이드 하루'],['guideOt','가이드 추가 1시간']
 function renderPL(){
   const el=$('#v-pl'),p=P();if(!p){el.innerHTML='';return}
   const x=pl(p),days=tripDays(p),fx=x.fx,R=p.rates||{};
-  const rc=(k,t)=>`<td class="${filled(R[k+'_'+t])?'':'mz'}"><input data-rate="${k}_${t}" type="number" inputmode="decimal" step="any" value="${esc(R[k+'_'+t]??'')}" aria-label="${k} ${t}"></td>`;
-  const card=RATES.map(([k,l])=>`<tr><td class="l">${l}</td>${rc(k,'bid')}${rc(k,'branch')}${rc(k,'cost')}</tr>`).join('');
+  const rc=(k,t)=>{const v=R[k+'_'+t],kr=R[k+'_cur']==='KRW',hint=filled(v)?(kr?gbp(num(v)/fx)+'':krw(num(v)*fx)):'';return`<td class="${filled(v)?'':'mz'}"><input data-rate="${k}_${t}" type="number" inputmode="decimal" step="any" value="${esc(v??'')}" aria-label="${k} ${t}" placeholder="${kr?'₩':'£'}"><small class="cv">${hint?'≈ '+hint:''}</small></td>`};
+  const card=RATES.map(([k,l])=>{const kr=R[k+'_cur']==='KRW';return`<tr><td class="l">${l}</td><td><div class="cur" role="group" aria-label="${l} 통화"><button data-cur="${k}" data-v="GBP" aria-pressed="${!kr}">£</button><button data-cur="${k}" data-v="KRW" aria-pressed="${kr}">₩</button></div></td>${rc(k,'bid')}${rc(k,'branch')}${rc(k,'cost')}</tr>`}).join('');
   const cell=(id,k,v)=>`<td class="${filled(v)?'':'mz'}"><input data-pi="${esc(id)}" data-k="${k}" type="number" inputmode="decimal" step="any" value="${esc(v??'')}" aria-label="${k}"></td>`;
   const amt=(m,auto)=>`<td class="num${auto?' auto':''}">${gbp(m.b)}</td><td class="num${auto?' auto':''}">${gbp(m.r)}</td><td class="num${auto?' auto':''}">${gbp(m.c)}</td>`;
   let rows=`<tr class="grp"><td colspan="5">가이드·통역·차량 — 사람과 날짜는 일정표에서, 단가는 위 기준 단가에서</td></tr>`;
@@ -695,8 +701,8 @@ function renderPL(){
    <div class="fig"><span>영국 이익</span><b>${krw(x.uk*fx)}</b><small>${gbp(x.uk)}</small></div>
    <div class="fig"><span>한국 이익</span><b>${krw(x.kr*fx)}</b><small>${gbp(x.kr)}</small></div>
   </div>
-  <h2 class="h2">기준 단가 (£)</h2><p class="note">여기 한 번 넣으면 가이드·통역·차량은 일하는 날 수만큼, 식사는 그날 인원수만큼 자동으로 계산돼요.</p>
-  <div class="scroll"><table class="plt rct"><thead><tr><th class="l"></th><th>입찰가</th><th>지사가</th><th>지사원가</th></tr></thead><tbody>${card}</tbody></table></div>
+  <h2 class="h2">기준 단가</h2><p class="note">줄마다 £나 ₩를 골라서 넣으면 돼요. ₩로 넣은 건 환율 ₩${esc(fx)}로 바꿔서 계산해요. 가이드·통역·차량은 일하는 날 수만큼, 식사는 그날 인원수만큼 자동으로 들어가요.</p>
+  <div class="scroll"><table class="plt rct"><thead><tr><th class="l"></th><th>통화</th><th>입찰가</th><th>지사가</th><th>지사원가</th></tr></thead><tbody>${card}</tbody></table></div>
   <h2 class="h2">항목별 손익 (£)</h2><p class="note">입찰가 = 입찰사 금액 · 지사가 = 지사가 본사에 청구 · 지사원가 = 우리 실결제 · 영국 이익 = 지사가 − 지사원가. 고객측 예약은 빠져요.</p>
   <div class="scroll"><table class="plt"><thead><tr><th class="l">항목</th><th>입찰가</th><th>지사가</th><th>지사원가</th><th>영국 이익</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -875,6 +881,7 @@ document.addEventListener('click',e=>{
   const sna=t.closest('[data-stdna]');if(sna){const p=P(),k=sna.dataset.stdna,v=stdSt(p,k)==='na'?'':'na';const sd={...(p.std||{}),[k]:v};S.projects[p.id]={...p,std:sd};upd('projects/'+p.id,{std:sd});renderAll();return}
   const tdd=t.closest('[data-tddel]');if(tdd){if(!tdd.dataset.sure){tdd.dataset.sure='1';tdd.textContent='한 번 더';return}const id=tdd.dataset.tddel;delete S.todos[id];del('todos/'+id);renderAll();return}
   const mdl=t.closest('[data-mdel]');if(mdl){const mp=mdl.closest('.mp');mp.classList.toggle('gone');mdl.textContent=mp.classList.contains('gone')?'삭제 취소':'이 사람 삭제';return}
+  const cu=t.closest('[data-cur]');if(cu){const p=P(),base=cu.dataset.cur,v=cu.dataset.v,R0=p.rates||{},was=R0[base+'_cur']==='KRW'?'KRW':'GBP';if(was===v)return;const fx=num(p.fx)||1900,ch={[base+'_cur']:v};['bid','branch','cost'].forEach(t=>{const x=R0[base+'_'+t];if(filled(x))ch[base+'_'+t]=v==='KRW'?Math.round(num(x)*fx):Math.round(num(x)/fx*100)/100});S.projects[p.id]={...p,rates:{...R0,...ch}};upd('projects/'+p.id,{rates:ch});renderAll();return}
   const gd=t.closest('[data-gday]');if(gd){S.tab='plan';S.filter='all';renderAll();const el=document.querySelector(`[data-day="${gd.dataset.gday}"][data-dk="region"]`);el&&el.closest('.day').scrollIntoView({behavior:'smooth'});return}
   const gt=t.closest('[data-goto]');if(gt){S.pid=gt.dataset.goto;S.home=false;S.tab='plan';try{localStorage.setItem('rp_pid',S.pid)}catch(x){}renderAll();window.scrollTo(0,0);return}
   const mk=t.closest('[data-mk]');if(mk){mk.disabled=true;makeFromReq(mk.dataset.mk);return}
