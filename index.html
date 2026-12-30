@@ -92,6 +92,11 @@ details.others summary{cursor:pointer;color:var(--mute);font-size:14px;padding:4
 .pk b{color:var(--ink)}.pk .w b{color:var(--miss)}
 .pm{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .pm b{color:var(--ink);font-weight:600}
+.pcw{position:relative;display:grid}
+.pdel{position:absolute;top:14px;right:12px;min-height:30px;padding:2px 10px;font-size:13px;color:var(--mute);background:var(--card);opacity:0;transition:opacity .15s}
+.pcw:hover .pdel,.pdel:focus-visible,.pdel[data-sure]{opacity:1}
+.pdel[data-sure]{color:var(--brand);border-color:var(--brand);max-width:calc(100% - 24px)}
+@media(hover:none){.pdel{opacity:1}}
 .pnew{place-content:center;justify-items:center;border-style:dashed;border-top-width:1px;color:var(--mute);font-size:16px;min-height:180px}
 .pgh{font-size:15px;color:var(--mute);margin:8px 0 -8px;font-weight:600}
 .lg{padding-block:56px 96px;max-width:440px;display:grid;gap:14px}
@@ -830,14 +835,15 @@ async function makeFromReq(rid){
 }
 
 /* ---------- home ---------- */
+function delProject(pid){itemsOf(pid).forEach(i=>{delete S.items[i.id];del('items/'+i.id)});Object.keys(S.days).filter(k=>k.startsWith(pid+'_')).forEach(k=>{delete S.days[k];del('days/'+k)});flagsOf(pid).forEach(f=>{delete S.flags[f.id];del('flags/'+f.id)});todosOf(pid).forEach(t=>{delete S.todos[t.id];del('todos/'+t.id)});delete S.projects[pid];del('projects/'+pid);if(S.pid===pid)S.pid=null;S.home=true;closeItem();renderAll()}
 function renderHome(){
   const el=$('#home'),today=iso(new Date()),ps=Object.values(S.projects);
   const stOf=p=>p.end&&p.end<today?['past','종료']:p.start&&p.start<=today?['now','진행 중']:['soon',p.start?'D-'+Math.round((D(p.start)-D(today))/864e5):'날짜 미정'];
   const fd=s=>{if(!s)return'?';const d=D(s);return d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.'};
   const card=p=>{const[c,l]=stOf(p),s=stats(p),x=pl(p),td=openTodo(p),fl=openFlags(p.id).length;
-    return`<button class="pc ${c}" data-goto="${esc(p.id)}"><span class="pst">${esc(l)}</span><span class="pd">${esc(fd(p.start))} ~ ${esc(fd(p.end))}</span><span class="pt">${esc(p.short||p.service||p.org||'이름 없음')}</span><span class="po">${esc(p.org||'')} · 고객 ${esc(p.pax||'?')}명</span>
+    return`<div class="pcw"><button class="pc ${c}" data-goto="${esc(p.id)}"><span class="pst">${esc(l)}</span><span class="pd">${esc(fd(p.start))} ~ ${esc(fd(p.end))}</span><span class="pt">${esc(p.short||p.service||p.org||'이름 없음')}</span><span class="po">${esc(p.org||'')} · 고객 ${esc(p.pax||'?')}명</span>
     <span class="pk"><span class="${s.missing?'w':''}">채울 정보 <b>${s.missing}</b></span><span>할 일 <b>${td}</b></span><span>확인 요청 <b>${fl}</b></span></span>
-    <span class="pm">입찰가 <b>${krw(x.b*x.fx)}</b> · 영국 이익 <b>${krw(x.uk*x.fx)}</b></span></button>`};
+    <span class="pm">입찰가 <b>${krw(x.b*x.fx)}</b> · 영국 이익 <b>${krw(x.uk*x.fx)}</b></span></button><button class="pdel" data-act="delproj" data-pid="${esc(p.id)}" data-label="삭제" aria-label="${esc(p.short||p.org||'')} 삭제">삭제</button></div>`};
   const up=ps.filter(p=>!(p.end&&p.end<today)).sort((a,b)=>String(a.start||'9').localeCompare(String(b.start||'9'))),past=ps.filter(p=>p.end&&p.end<today).sort((a,b)=>String(b.start).localeCompare(String(a.start)));
   const nreq=Object.values(S.reqs).filter(r=>!r.pid).length;
   el.innerHTML=`<div class="wrap"><div class="hh"><h1>인센티브</h1><span class="note">${S.ok?ps.length+'건':'불러오는 중…'}</span><div class="acts2"><button data-act="openreq">고객 요청서${nreq?' · 새 요청 '+nreq+'건':''}</button><button class="pri" data-act="newproj">+ 새 인센티브</button></div></div>
@@ -900,7 +906,7 @@ document.addEventListener('click',e=>{
   if(act==='delitem'){if(a.dataset.sure){const id=S.open;closeItem();delete S.items[id];del('items/'+id);renderAll()}else{a.dataset.sure='1';a.textContent='한 번 더 누르면 삭제돼요';setTimeout(()=>{if(a.isConnected){delete a.dataset.sure;a.textContent='이 일정 삭제'}},4000)}return}
   if(act==='addstaff'){const p=P();saveStaff([...(p.staff||[]),{role:'통역',name:'',days:[]}]);renderAll();return}
   if(act==='delstaff'){const i=+a.closest('[data-si]').dataset.si,p=P();if(a.dataset.sure){saveStaff((p.staff||[]).filter((_,j)=>j!==i));renderAll()}else{a.dataset.sure='1';a.textContent='한 번 더'}return}
-  if(act==='delproj'){if(a.dataset.sure){const p=P();del('projects/'+p.id);itemsOf(p.id).forEach(i=>del('items/'+i.id));delete S.projects[p.id];S.pid=null;renderAll()}else{a.dataset.sure='1';a.textContent='한 번 더 누르면 일정까지 전부 삭제돼요'}return}
+  if(act==='delproj'){const pid=a.dataset.pid||S.pid;if(!pid)return;if(a.dataset.sure){delProject(pid);const m=$('#modal');m.hidden=true;m.innerHTML='';toast('인센티브를 삭제했어요')}else{a.dataset.sure='1';a.textContent='한 번 더 누르면 일정·할 일까지 전부 삭제돼요';setTimeout(()=>{if(a.isConnected&&a.dataset.sure){delete a.dataset.sure;a.textContent=a.dataset.label||'이 인센티브 삭제'}},5000)}return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden){$('#modal').hidden=true}else if(S.open)closeItem()}if((e.key==='Enter'||e.key===' ')&&e.target.matches('.row')){e.preventDefault();openItem(e.target.dataset.open)}});
 $('#scrim').addEventListener('click',closeItem);
