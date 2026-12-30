@@ -175,6 +175,9 @@ main .wrap{padding-block:18px 96px}
 .tot{font-size:14px;color:var(--mute);white-space:nowrap}
 .tot b{color:var(--ink)}
 .dwarn{width:100%;font-size:14px;color:var(--miss)}
+.shb{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 12px;border-radius:10px;background:var(--okbg);font-size:14px}
+.shb.miss{background:var(--missbg);color:var(--miss);font-weight:600}
+.rad.sm span{min-height:34px;padding:4px 12px;font-size:14px;font-weight:500;color:var(--ink)}
 .crew{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 .cm{display:flex;align-items:center;gap:6px;color:var(--mute)}
 .cm input{width:120px;min-height:32px;padding:2px 8px;border:1px solid transparent;background:var(--soft);font-size:15px;color:var(--ink);border-radius:6px}
@@ -453,7 +456,14 @@ function miss(it){
 }
 function hasCoach(it){const p=S.projects[it.pid];return!!p&&(hcVal(p,it.date,'driver')||0)>0}
 function needEnd(it){return it.by!=='고객측'&&it.type!=='etc'&&it.type!=='move'}
-function dayMiss(p,ds){const o=[];[['cust','고객'],['lead','인솔자'],['guide','가이드'],['interp','통역'],['driver','기사']].forEach(([k,l])=>{if(hcVal(p,ds,k)==null)o.push(l)});return o}
+const LONDON=new Set(['E','EC','N','NW','SE','SW','W','WC','BR','CR','DA','EN','HA','IG','KT','RM','SM','TW','UB']);
+const SH_OPTS=['필요 — 예약 전','예약 완료','당일 복귀 (필요 없음)'],SH_OK=['예약 완료','당일 복귀 (필요 없음)'];
+function pcArea(pc){const m=String(pc||'').toUpperCase().replace(/\s+/g,'').match(/^([A-Z]{1,2})\d/);return m?m[1]:''}
+function outsideInfo(p,ds){const areas=[...new Set(itemsOf(p.id).filter(i=>i.date===ds).map(i=>pcArea(i.postcode)).filter(a=>a&&!LONDON.has(a)))];const rg=String((dayDoc(p.id,ds)||{}).region||'').trim();const rgOut=!!rg&&!/런던|london/i.test(rg)&&!/인천|한국|서울|korea|incheon/i.test(rg);return areas.length||rgOut?{areas,region:rgOut?rg:''}:null}
+function staffOn(p,ds){return crewOn(p,ds).length>0||['guide','interp','driver'].some(k=>(hcVal(p,ds,k)||0)>0)}
+function needSH(p,ds){return staffOn(p,ds)?outsideInfo(p,ds):null}
+function shOpen(p){return tripDays(p).filter(ds=>needSH(p,ds)&&!SH_OK.includes((dayDoc(p.id,ds)||{}).staffHotel))}
+function dayMiss(p,ds){const o=[];if(needSH(p,ds)&&!SH_OK.includes((dayDoc(p.id,ds)||{}).staffHotel))o.push('스태프 숙박');[['cust','고객'],['lead','인솔자'],['guide','가이드'],['interp','통역'],['driver','기사']].forEach(([k,l])=>{if(hcVal(p,ds,k)==null)o.push(l)});return o}
 const RK2={'인솔 가이드':'guide','투어 가이드':'guide','통역':'interp','기사·차량':'driver'};
 function mealKind(it){if(it.meal==='중식')return'lunch';if(it.meal==='석식')return'dinner';const t=String(it.title||'');if(/조식|아침|breakfast/i.test(t))return'';if(/중식|점심|lunch/i.test(t))return'lunch';if(/석식|저녁|dinner/i.test(t))return'dinner';const s=mm(it.start);return s!=null&&s<15*60?'lunch':'dinner'}
 function dayPax(p,ds){return['cust','lead','guide','interp'].reduce((a,k)=>a+(hcVal(p,ds,k)||0),0)}
@@ -475,7 +485,7 @@ function pl(p){
 function stats(p){
   let req=0,ok=0;const its=itemsOf(p.id);
   its.forEach(it=>{const m=miss(it).length,all=reqKeys(it).length;req+=all;ok+=Math.max(0,all-m)});
-  let dm=0;tripDays(p).forEach(ds=>{const x=dayMiss(p,ds).length;dm+=x;req+=5;ok+=5-x});
+  let dm=0;tripDays(p).forEach(ds=>{const x=dayMiss(p,ds).length,n=5+(needSH(p,ds)?1:0);dm+=x;req+=n;ok+=n-x});
   const im=its.reduce((a,it)=>a+miss(it).length,0);
   return{pct:req?Math.round(ok/req*100):0,missing:im+dm,items:its.length};
 }
@@ -589,7 +599,7 @@ function renderPlan(){
     const tot=['cust','lead','guide','interp','driver'].reduce((a,k)=>a+(hcVal(p,ds,k)||0),0);
     const needI=list.some(i=>i.interp&&i.status!=='취소'),iv=hcVal(p,ds,'interp');
     let rows='';vis.forEach((it,i)=>{if(i)rows+=gapHTML(vis[i-1],it);rows+=rowHTML(it)});
-    h+=`<section class="day"><div class="dh"><div class="dt"><h3>${dt.getMonth()+1}월 ${dt.getDate()}일 ${WKL[dt.getDay()]}</h3><span class="dn">제${n+1}일</span><input class="rg" data-day="${ds}" data-dk="region" value="${esc(dd.region||'')}" placeholder="지역" aria-label="지역"></div><div class="hcs">${hc}<span class="tot">총 <b>${tot}</b>명</span></div>${needI&&!iv?'<span class="dwarn">통역이 필요한 일정이 있는데 이날 통역이 비어 있어요</span>':''}</div>
+    h+=`<section class="day"><div class="dh"><div class="dt"><h3>${dt.getMonth()+1}월 ${dt.getDate()}일 ${WKL[dt.getDay()]}</h3><span class="dn">제${n+1}일</span><input class="rg" data-day="${ds}" data-dk="region" value="${esc(dd.region||'')}" placeholder="지역" aria-label="지역"></div><div class="hcs">${hc}<span class="tot">총 <b>${tot}</b>명</span></div>${needI&&!iv?'<span class="dwarn">통역이 필요한 일정이 있는데 이날 통역이 비어 있어요</span>':''}${(()=>{const o=needSH(p,ds);if(!o)return'';const v=dd.staffHotel||'',ok=SH_OK.includes(v);return`<div class="shb${ok?'':' miss'}"><span>런던 밖 일정 (${esc(o.areas.join(', ')||o.region)}) · 가이드·통역·기사 숙박</span><div class="rad sm">${SH_OPTS.map(x=>`<label><input type="radio" name="sh-${ds}" data-day="${ds}" data-dk="staffHotel" value="${esc(x)}"${v===x?' checked':''}><span>${esc(x)}</span></label>`).join('')}</div></div>`})()}</div>
      <div class="crew">${crewOn(p,ds).map(s=>`<span class="cmw"><label class="cm${filled(s.name)?'':' miss'}" data-si="${s.i}">${esc(s.role)}<input data-sk="name" value="${esc(s.name||'')}" placeholder="이름 넣기" aria-label="${esc(s.role)} 이름"></label><button class="cdays" data-crewdays="${s.i}" data-day="${ds}" title="일하는 날 고르기">📅 ${(s.days||[]).length}일</button></span>`).join('')||'<span class="cm">아직 배정된 사람 없음</span>'}<span class="cadd">${[['인솔 가이드','+ 가이드'],['통역','+ 통역'],['기사·차량','+ 기사']].map(([r,l])=>`<button data-crew="${r}" data-day="${ds}">${l}</button>`).join('')}</span></div>
      <div class="rows">${rows||'<div class="empty">아직 일정이 없어요. 아래에서 추가하거나 고객 요청서로 채워요.</div>'}</div>
      <div class="add"><span>일정 추가</span>${TORDER.map(t=>`<button data-add="${t}" data-day="${ds}"><span aria-hidden="true">${TE[t]}</span> ${TYPES[t].l}</button>`).join('')}</div></section>`;
@@ -696,12 +706,12 @@ function todosOf(pid){return Object.values(S.todos).filter(t=>t.pid===pid)}
 const STD=[['guide','가이드 수배'],['interp','통역 수배'],['driver','차량 수배']];
 const stdSt=(p,k)=>((p&&p.std)||{})[k]||'';
 const openStd=p=>p?STD.filter(([k])=>!stdSt(p,k)).length:0;
-const openTodo=p=>p?todosOf(p.id).filter(t=>!t.done).length+openStd(p):0;
+const openTodo=p=>p?todosOf(p.id).filter(t=>!t.done).length+openStd(p)+shOpen(p).length:0;
 function crewText(p,k){const ppl=(p.staff||[]).filter(s=>(RK2[s.role]||'')===k);if(!ppl.length)return'아직 배정된 사람이 없어요';const n=tripDays(p).length;return ppl.map(s=>(s.name||'이름 없음')+' '+(s.days||[]).length+'일').join(', ')+(n?' · 행사 '+n+'일':'')}
 function renderTodo(){
   const el=$('#v-todo'),p=P();if(!p){el.innerHTML='';return}
   const ts=todosOf(p.id).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.at||0)-(b.at||0)),open=ts.filter(t=>!t.done).length;
-  const sopen=openStd(p),STDL={guide:'가이드',interp:'통역',driver:'기사'},stdh=`<div class="stdb"><p class="stdt">꼭 챙길 것 <span class="note">모든 행사에 자동으로 들어가요</span></p><ul class="tdl std">${STD.map(([k,l])=>{const st=stdSt(p,k),note=((p.stdNote||{})[k])||'';return`<li class="${st==='done'?'done':st==='na'?'na':''}"><label class="tdc"><input type="checkbox" data-std="${k}"${st==='done'?' checked':''}${st==='na'?' disabled':''}><span>${l}</span>${st==='na'?'<em class="nat">필요 없음</em>':''}</label><p>${esc(crewText(p,k))}${note?'\n요청서: '+esc(note):''}</p><div class="tdm"><small>${st==='done'?'완료':st==='na'?'이 행사엔 필요 없음':'일정표 날짜 칸의 「+ '+STDL[k]+'」로 배정'}</small><button data-stdna="${k}">${st==='na'?'다시 필요':'필요 없음'}</button></div></li>`}).join('')}</ul></div>`;
+  const sopen=openStd(p),STDL={guide:'가이드',interp:'통역',driver:'기사'},stdh=`<div class="stdb"><p class="stdt">꼭 챙길 것 <span class="note">모든 행사에 자동으로 들어가요</span></p><ul class="tdl std">${shOpen(p).map(ds=>{const o=needSH(p,ds),v=(dayDoc(p.id,ds)||{}).staffHotel||'';return`<li><div class="tdc"><span>${esc(shortDay(ds))} 스태프 숙박 확인</span></div><p>런던 밖 일정 (${esc(o.areas.join(', ')||o.region)}) · ${v?esc(v):'아직 정하지 않음'}</p><div class="tdm"><small>일정표 그날 칸에서 「예약 완료」나 「당일 복귀」를 고르면 사라져요</small><button data-gday="${ds}">그날 보기</button></div></li>`}).join('')}${STD.map(([k,l])=>{const st=stdSt(p,k),note=((p.stdNote||{})[k])||'';return`<li class="${st==='done'?'done':st==='na'?'na':''}"><label class="tdc"><input type="checkbox" data-std="${k}"${st==='done'?' checked':''}${st==='na'?' disabled':''}><span>${l}</span>${st==='na'?'<em class="nat">필요 없음</em>':''}</label><p>${esc(crewText(p,k))}${note?'\n요청서: '+esc(note):''}</p><div class="tdm"><small>${st==='done'?'완료':st==='na'?'이 행사엔 필요 없음':'일정표 날짜 칸의 「+ '+STDL[k]+'」로 배정'}</small><button data-stdna="${k}">${st==='na'?'다시 필요':'필요 없음'}</button></div></li>`}).join('')}</ul></div>`;
   el.innerHTML=`<div class="todo">${stdh}<p class="tdh">${open+sopen?`남은 할 일 <b>${open+sopen}</b>개`:'남은 할 일이 없어요'}${ts.length-open?` <span class="note">완료 ${ts.length-open}개</span>`:''}</p>
   <form id="tdadd" class="tdadd"><input id="tdtx" placeholder="할 일 추가 (예: 대영박물관 단체 예약 문의)" aria-label="할 일 내용"><button type="submit">추가</button></form>
   <ul class="tdl">${ts.map(t=>`<li class="${t.done?'done':''}"><label class="tdc"><input type="checkbox" data-td="${esc(t.id)}"${t.done?' checked':''}><span>${esc(t.text)}</span></label>${t.detail?`<p>${esc(t.detail)}</p>`:''}<div class="tdm"><small>${t.src==='request'?'고객 요청서에서':esc(ROLE[t.by]||'')+' 추가'}${t.done?' · '+esc(ROLE[t.doneBy]||'')+' 완료':''}</small><button data-tddel="${esc(t.id)}">삭제</button></div></li>`).join('')||'<li class="empty">할 일이 없어요. 고객 요청서로 일정표를 만들면 우리가 수배할 것들이 여기 자동으로 생겨요.</li>'}</ul></div>`;
@@ -861,6 +871,7 @@ document.addEventListener('click',e=>{
   const sna=t.closest('[data-stdna]');if(sna){const p=P(),k=sna.dataset.stdna,v=stdSt(p,k)==='na'?'':'na';const sd={...(p.std||{}),[k]:v};S.projects[p.id]={...p,std:sd};upd('projects/'+p.id,{std:sd});renderAll();return}
   const tdd=t.closest('[data-tddel]');if(tdd){if(!tdd.dataset.sure){tdd.dataset.sure='1';tdd.textContent='한 번 더';return}const id=tdd.dataset.tddel;delete S.todos[id];del('todos/'+id);renderAll();return}
   const mdl=t.closest('[data-mdel]');if(mdl){const mp=mdl.closest('.mp');mp.classList.toggle('gone');mdl.textContent=mp.classList.contains('gone')?'삭제 취소':'이 사람 삭제';return}
+  const gd=t.closest('[data-gday]');if(gd){S.tab='plan';S.filter='all';renderAll();const el=document.querySelector(`[data-day="${gd.dataset.gday}"][data-dk="region"]`);el&&el.closest('.day').scrollIntoView({behavior:'smooth'});return}
   const gt=t.closest('[data-goto]');if(gt){S.pid=gt.dataset.goto;S.home=false;S.tab='plan';try{localStorage.setItem('rp_pid',S.pid)}catch(x){}renderAll();window.scrollTo(0,0);return}
   const mk=t.closest('[data-mk]');if(mk){mk.disabled=true;makeFromReq(mk.dataset.mk);return}
   const a=t.closest('[data-act]');if(!a)return;
