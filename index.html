@@ -33,7 +33,7 @@ td.infc input{border:1.5px dashed #8a5cd6!important;background:#f7f2fe}
 .rqlinkb{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--soft)}.rqlinkb p{margin:0}
 .rqone{max-width:760px}
 .hh .hot{border-color:var(--brand);color:var(--brand);font-weight:700}
-.box.wide{max-width:min(1200px,96vw);width:96vw}.rbt input{min-height:34px;padding:4px 6px;font-size:13px}.rbt th{font-size:12px;white-space:nowrap}
+#modal .box.wide{width:min(1700px,100%);max-width:100%;height:94vh;max-height:94vh;grid-template-rows:auto auto 1fr auto auto auto;padding:20px 22px}#modal .box.wide .rbt{overflow:auto;min-height:240px;min-height:0;border:1px solid var(--line,#e3e3e3);border-radius:10px}#modal .box.wide .rbt thead th{position:sticky;top:0;z-index:1;background:var(--bg)}.rbt input{min-height:34px;padding:4px 6px;font-size:13px;text-align:left}.rbt th{font-size:12px;white-space:nowrap}
 .snm{font-weight:700}.snm.miss{color:var(--miss)}.srl{color:var(--mute);font-size:13px}.srb{display:block;margin-top:4px}.srb select{max-width:100%;font-size:13px;min-height:32px}
 .fxset{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:18px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .fxset label{font-weight:700}.fxset .fxw{display:inline-flex;align-items:center;gap:4px}.fxset input{width:7.5em;font:inherit;font-weight:700;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
@@ -717,7 +717,7 @@ function syncDrawer(){
 }
 
 /* ---------- P&L ---------- */
-const RBF=[['cat','분류','',8],['area','지역·구분','',8],['name','차량·서비스','',12],['kind','Half/Full','',4],['hours','기준 시간','number',4],['cost','지사원가','number',5],['branch','지사가','number',5],['retail','판매가','number',5],['costH','원가 시급','number',4],['ot','시간당 추가 (원본 값)','number',5],['otB','추가 1시간 지사가','number',5],['otC','추가 1시간 원가','number',5],['note','메모','',12]];
+const RBF=[['cat','분류','',8],['area','지역·구분','',8],['name','차량·서비스','',12],['kind','Half/Full','',4],['hours','기준 시간','number',4],['cost','지사원가','number',5],['branch','지사가','number',5],['retail','판매가','number',5],['costH','원가 시급','number',4],['ot','시간당 추가 (원본 값)','number',5],['otB','추가 1시간 지사가','number',5],['otC','추가 1시간 원가','number',5],['note','메모','',28]];
 const rbLabel=r=>[r.cat,r.area,r.name,r.kind].filter(filled).join(' · ')+(filled(r.branch)?' — 지사가 £'+num(r.branch):'');
 const rbSorted=()=>Object.values(S.rates).filter(r=>r.id!=='_notes').sort((a,b)=>(a.at||0)-(b.at||0));
 function rbModal(keep){
@@ -726,7 +726,7 @@ function rbModal(keep){
   const html=`<h3>인센티브 요금표 (£)</h3><p class="note">손익 탭에서 가이드·기사 줄마다 여기 요금을 고르면 <b>일한 날 × 지사가 + 추가 시간 × 추가 1시간 지사가</b>로 자동 계산돼요. 추가 시간은 「추가 1시간 지사가·원가」 칸을 넣어야 계산돼요 — 원본의 「시간당 추가」가 판매가 기준인지 지사가 기준인지 확인 전이라 자동으로 쓰지 않아요. 입찰가는 입찰사 금액이라 여기서 채우지 않아요. 고치면 바로 저장돼요.</p>
    <div class="scroll rbt"><table class="plt"><thead><tr>${RBF.map(([k,l])=>`<th>${l}</th>`).join('')}<th></th></tr></thead><tbody>${rows||'<tr><td colspan="13">아직 없어요</td></tr>'}</tbody></table></div>
    <button type="button" class="addl" data-act="rbadd">+ 요금 줄 추가</button>
-   <label class="fld"><span>요금표 메모 (공통 규칙)</span><textarea data-rbid="_notes" data-rbk="text" rows="8">${esc(notes)}</textarea></label>`;
+   <label class="fld"><span>요금표 메모 (공통 규칙)</span><textarea data-rbid="_notes" data-rbk="text" rows="3">${esc(notes)}</textarea></label>`;
   if(keep&&$('#modal .rbt')){const m=$('#modal');m.querySelector('.box').innerHTML=html+'<div class="acts"><button class="pri" data-m="x">닫기</button></div>';return}
   modal(html,()=>{});const m=$('#modal');m.querySelector('.box').classList.add('wide');const a=m.querySelector('.acts');a.innerHTML='<button class="pri" data-m="x">닫기</button>';
 }
