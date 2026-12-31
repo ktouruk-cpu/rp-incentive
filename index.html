@@ -438,6 +438,7 @@ small.auto{display:block;color:var(--faint);font-size:12px}
 .stdb{background:var(--missbg);border-radius:12px;padding:14px 16px 4px}
 .stdt{margin:0 0 8px;font-weight:700;font-size:16px}
 .tdl.std{border-top:0}
+.cardsel{width:100%;max-width:340px;font:inherit;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--bg,#fff);color:inherit}
 .tdl.std li:last-child{border-bottom:0}
 .tdl li.na .tdc span{color:var(--faint);text-decoration:line-through;font-weight:500}
 .nat{font-style:normal;font-size:13px;color:var(--faint);font-weight:500;margin-left:6px}
@@ -525,6 +526,9 @@ function outsideInfo(p,ds){const areas=[...new Set(itemsOf(p.id).filter(i=>i.dat
 function staffOn(p,ds){return crewOn(p,ds).length>0||['guide','interp','driver'].some(k=>(hcVal(p,ds,k)||0)>0)}
 function needSH(p,ds){return staffOn(p,ds)?outsideInfo(p,ds):null}
 function shOpen(p){return tripDays(p).filter(ds=>needSH(p,ds)&&!SH_OK.includes((dayDoc(p.id,ds)||{}).staffHotel))}
+const CARD_OPTS=['법카 전달','개인 실비 (인보이스로 청구)','지출 없음'];
+function cardPeople(p){return(p.staff||[]).map((s,i)=>({...s,i})).filter(s=>(RK2[s.role]==='guide'||RK2[s.role]==='driver')&&filled(s.name)&&(s.days||[]).length)}
+function cardOpen(p){return cardPeople(p).filter(s=>!CARD_OPTS.includes(s.card))}
 function dayMiss(p,ds){const o=[];if(needSH(p,ds)&&!SH_OK.includes((dayDoc(p.id,ds)||{}).staffHotel))o.push('스태프 숙박');[['cust','고객'],['lead','인솔자'],['guide','가이드'],['interp','통역'],['driver','기사']].forEach(([k,l])=>{if(hcVal(p,ds,k)==null)o.push(l)});return o}
 const RK2={'인솔 가이드':'guide','투어 가이드':'guide','통역':'interp','기사·차량':'driver'};
 function mealKind(it){if(it.meal==='중식')return'lunch';if(it.meal==='석식')return'dinner';const t=String(it.title||'');if(/조식|아침|breakfast/i.test(t))return'';if(/중식|점심|lunch/i.test(t))return'lunch';if(/석식|저녁|dinner/i.test(t))return'dinner';const s=mm(it.start);return s!=null&&s<15*60?'lunch':'dinner'}
@@ -795,12 +799,12 @@ function todosOf(pid){return Object.values(S.todos).filter(t=>t.pid===pid)}
 const STD=[['guide','가이드 수배'],['interp','통역 수배'],['driver','차량 수배']];
 const stdSt=(p,k)=>((p&&p.std)||{})[k]||'';
 const openStd=p=>p?STD.filter(([k])=>!stdSt(p,k)).length:0;
-const openTodo=p=>p?todosOf(p.id).filter(t=>!t.done).length+openStd(p)+shOpen(p).length:0;
+const openTodo=p=>p?todosOf(p.id).filter(t=>!t.done).length+openStd(p)+shOpen(p).length+cardOpen(p).length:0;
 function crewText(p,k){const ppl=(p.staff||[]).filter(s=>(RK2[s.role]||'')===k);if(!ppl.length)return'아직 배정된 사람이 없어요';const n=tripDays(p).length;return ppl.map(s=>(s.name||'이름 없음')+' '+(s.days||[]).length+'일').join(', ')+(n?' · 행사 '+n+'일':'')}
 function renderTodo(){
   const el=$('#v-todo'),p=P();if(!p){el.innerHTML='';return}
   const ts=todosOf(p.id).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.at||0)-(b.at||0)),open=ts.filter(t=>!t.done).length;
-  const sopen=openStd(p),STDL={guide:'가이드',interp:'통역',driver:'기사'},stdh=`<div class="stdb"><p class="stdt">꼭 챙길 것 <span class="note">모든 행사에 자동으로 들어가요</span></p><ul class="tdl std">${shOpen(p).map(ds=>{const o=needSH(p,ds),v=(dayDoc(p.id,ds)||{}).staffHotel||'';return`<li><div class="tdc"><span>${esc(shortDay(ds))} 스태프 숙박 확인</span></div><p>런던 밖 일정 (${esc(o.areas.join(', ')||o.region)}) · ${v?esc(v):'아직 정하지 않음'}</p><div class="tdm"><small>일정표 그날 칸에서 「예약 완료」나 「당일 복귀」를 고르면 사라져요</small><button data-gday="${ds}">그날 보기</button></div></li>`}).join('')}${STD.map(([k,l])=>{const st=stdSt(p,k),note=((p.stdNote||{})[k])||'';return`<li class="${st==='done'?'done':st==='na'?'na':''}"><label class="tdc"><input type="checkbox" data-std="${k}"${st==='done'?' checked':''}${st==='na'?' disabled':''}><span>${l}</span>${st==='na'?'<em class="nat">필요 없음</em>':''}</label><p>${esc(crewText(p,k))}${note?'\n요청서: '+esc(note):''}</p><div class="tdm"><small>${st==='done'?'완료':st==='na'?'이 행사엔 필요 없음':'일정표 날짜 칸의 「+ '+STDL[k]+'」로 배정'}</small><button data-stdna="${k}">${st==='na'?'다시 필요':'필요 없음'}</button></div></li>`}).join('')}</ul></div>`;
+  const sopen=openStd(p)+cardOpen(p).length,STDL={guide:'가이드',interp:'통역',driver:'기사'},stdh=`<div class="stdb"><p class="stdt">꼭 챙길 것 <span class="note">모든 행사에 자동으로 들어가요</span></p><ul class="tdl std">${shOpen(p).map(ds=>{const o=needSH(p,ds),v=(dayDoc(p.id,ds)||{}).staffHotel||'';return`<li><div class="tdc"><span>${esc(shortDay(ds))} 스태프 숙박 확인</span></div><p>런던 밖 일정 (${esc(o.areas.join(', ')||o.region)}) · ${v?esc(v):'아직 정하지 않음'}</p><div class="tdm"><small>일정표 그날 칸에서 「예약 완료」나 「당일 복귀」를 고르면 사라져요</small><button data-gday="${ds}">그날 보기</button></div></li>`}).join('')}${cardPeople(p).map(s=>{const v=s.card||'',ok=CARD_OPTS.includes(v);return`<li class="${ok?'done':''}"><div class="tdc"><span>${esc(s.name)} 법카 전달 여부</span></div><p>${esc(s.role)} · ${esc((s.days||[]).map(shortDay).join(', '))}\n법카로 결제할지, 본인 돈으로 먼저 내고 인보이스로 청구할지 정해서 미리 알려 주세요</p><div class="tdm"><select class="cardsel" data-card="${s.i}" aria-label="${esc(s.name)} 법카 전달 여부"><option value="">아직 정하지 않음</option>${CARD_OPTS.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select></div></li>`}).join('')}${STD.map(([k,l])=>{const st=stdSt(p,k),note=((p.stdNote||{})[k])||'';return`<li class="${st==='done'?'done':st==='na'?'na':''}"><label class="tdc"><input type="checkbox" data-std="${k}"${st==='done'?' checked':''}${st==='na'?' disabled':''}><span>${l}</span>${st==='na'?'<em class="nat">필요 없음</em>':''}</label><p>${esc(crewText(p,k))}${note?'\n요청서: '+esc(note):''}</p><div class="tdm"><small>${st==='done'?'완료':st==='na'?'이 행사엔 필요 없음':'일정표 날짜 칸의 「+ '+STDL[k]+'」로 배정'}</small><button data-stdna="${k}">${st==='na'?'다시 필요':'필요 없음'}</button></div></li>`}).join('')}</ul></div>`;
   const il=infList(p),infh=il.length?`<div class="infb"><p class="stdt">추론한 값 ${il.length}개 <span class="note">자료에 그대로 적혀 있지 않아서 계산하거나 짐작해서 넣은 값이에요. 맞으면 「맞아요」, 틀리면 그 칸을 고치면 사라져요.</span></p><ul class="tdl">${il.map(x=>`<li><div class="tdc"><span><b>${esc(x.where)}</b> · ${esc(FL[x.k]||x.k)}${filled(x.val)&&!Array.isArray(x.val)?' = '+esc(String(x.val)):''}</span></div><p>${esc(x.w)}</p><div class="tdm"><small></small><span class="ib">${x.kind==='i'?`<button data-open="${esc(x.id)}">열기</button>`:''}<button data-infok="${x.kind}|${esc(x.kind==='i'?x.id:x.kind==='s'?String(x.i):'')}|${esc(x.k)}">맞아요</button></span></div></li>`).join('')}</ul></div>`:'';
   el.innerHTML=`<div class="todo">${infh}${stdh}<p class="tdh">${open+sopen?`남은 할 일 <b>${open+sopen}</b>개`:'남은 할 일이 없어요'}${ts.length-open?` <span class="note">완료 ${ts.length-open}개</span>`:''}</p>
   <form id="tdadd" class="tdadd"><input id="tdtx" placeholder="할 일 추가 (예: 대영박물관 단체 예약 문의)" aria-label="할 일 내용"><button type="submit">추가</button></form>
@@ -1064,6 +1068,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.pi&&t.dataset.k){saveItem(t.dataset.pi,t.dataset.k,val(t));S.dirty=true;return}
   if(t.dataset.day&&t.dataset.dk){saveDay(S.pid,t.dataset.day,t.dataset.dk,val(t));S.dirty=true;return}
   if(t.dataset.rq&&(t.type==='radio'||t.dataset.rq==='start'||t.dataset.rq==='end')){readRQ();renderReq();return}
+  if(t.hasAttribute('data-card')){const p=P(),i=+t.dataset.card,st=JSON.parse(JSON.stringify(p.staff||[]));if(st[i]){st[i].card=t.value;saveStaff(st)}renderAll();return}
   if(t.dataset.std){const p=P(),k=t.dataset.std,v=t.checked?'done':'';const sd={...(p.std||{}),[k]:v};S.projects[p.id]={...p,std:sd};upd('projects/'+p.id,{std:sd});renderAll();return}
   if(t.dataset.td){const id=t.dataset.td,d=t.checked;S.todos[id]={...S.todos[id],done:d,doneBy:S.role};upd('todos/'+id,{done:d,doneBy:S.role,doneAt:Date.now()});renderAll();return}
   if(t.dataset.pk){saveProj(t.dataset.pk,val(t));S.dirty=true;return}
