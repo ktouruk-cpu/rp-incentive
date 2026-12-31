@@ -145,6 +145,31 @@ body.formonly .logo{pointer-events:none}
 body.formonly .rqwrap{grid-template-columns:minmax(0,1fr)}
 </style>
 <section id="login" hidden></section>
+<section id="guide" hidden></section>
+<style>
+.gw{padding-block:20px 80px;display:grid;gap:16px;max-width:760px}
+.gh .ptitle{font-size:clamp(22px,6vw,30px)}
+.gnote{white-space:pre-wrap;background:var(--warnbg);border:1px solid var(--miss);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.55}
+.gst h2{font-size:16px;margin:0 0 6px}.gst ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.gst li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:15px}.gst li span{color:var(--mute);font-size:13px}.gst small{flex-basis:100%;color:var(--faint);font-size:12px}
+.gnav{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line);top:env(safe-area-inset-top,0px)}
+.gnav a{flex:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.gnav a.today{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.gday{display:grid;gap:8px;scroll-margin-top:60px}
+.gdh{border-bottom:2px solid var(--ink);padding-bottom:6px}.gday.today .gdh{border-color:var(--brand)}
+.gdh h3{margin:0;font-size:18px}.gdh h3 span{color:var(--mute);font-size:14px;font-weight:500;margin-left:6px}
+.gdm{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mute);font-size:14px;margin-top:4px}
+.gc{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.gc.cx{opacity:.5}.gc.cx h4{text-decoration:line-through}
+.gtm{display:grid;align-content:start;font-variant-numeric:tabular-nums}.gtm b{font-size:16px}.gtm span{font-size:13px;color:var(--mute)}
+.gbd h4{margin:0 0 4px;font-size:16px;line-height:1.35}.gbd em{font-style:normal;font-size:12px;font-weight:700;padding:1px 6px;border-radius:999px;margin-left:4px;vertical-align:2px}
+.gok{background:var(--okbg);color:var(--ok)}.gx{background:var(--missbg);color:var(--miss);text-decoration:none;display:inline-block}
+.gn{white-space:pre-wrap;margin:2px 0 6px;padding:8px 10px;border-left:3px solid var(--brand);background:var(--soft);font-size:15px;line-height:1.5}
+.gl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.5;padding:1px 0}
+.gl span{color:var(--mute)}.gl div{white-space:pre-wrap;overflow-wrap:anywhere}
+.gfoot{color:var(--faint);font-size:13px;margin-top:8px}
+body.guideonly .logo{pointer-events:none}
+</style>
 <section id="home" hidden></section>
 <section id="flags" aria-live="polite"></section>
 
@@ -594,7 +619,7 @@ function renderSum(){
   const s=stats(p),x=pl(p),bud=num(p.budgetKRW);
   el.innerHTML=`<div class="wrap">
    <div><p class="porg">${esc(p.org||'')}</p><h1 class="ptitle">${esc(p.short||p.service||'')}</h1>
-   ${p.purpose?`<p class="ppur">${esc(p.purpose)}</p>`:''}<div class="pmeta"><span>${esc(p.start||'?')} ~ ${esc(p.end||'?')}</span><span>고객 ${esc(p.pax??'?')}명, 인솔 ${esc(p.leaders??'?')}명</span>${p.code?`<span>${esc(p.code)}</span>`:''}<span>청구처 ${esc(p.billing||'미확인')}</span><span>₩${esc(x.fx)}/£</span>${p.sample?'<span class="sample">예시 데이터라 이름·연락처·금액 일부는 실제가 아니에요</span>':''}<button class="linkb" data-act="editinfo">정보 수정</button></div></div>
+   ${p.purpose?`<p class="ppur">${esc(p.purpose)}</p>`:''}<div class="pmeta"><span>${esc(p.start||'?')} ~ ${esc(p.end||'?')}</span><span>고객 ${esc(p.pax??'?')}명, 인솔 ${esc(p.leaders??'?')}명</span>${p.code?`<span>${esc(p.code)}</span>`:''}<span>청구처 ${esc(p.billing||'미확인')}</span><span>₩${esc(x.fx)}/£</span>${p.sample?'<span class="sample">예시 데이터라 이름·연락처·금액 일부는 실제가 아니에요</span>':''}<button class="linkb" data-act="editinfo">정보 수정</button><button class="linkb" data-act="guidelink">가이드 링크</button></div></div>
    <div class="figs">
     <div class="fig ${s.missing?'todo':''} click" data-act="fmiss" role="button" tabindex="0"><span>채울 정보</span><b>${s.missing}개</b><small>눌러서 모아 보기</small></div>
     <div class="fig click" data-act="gotodo" role="button" tabindex="0"><span>남은 할 일</span><b>${openTodo(p)}개</b><small>눌러서 보기</small></div>
@@ -692,7 +717,7 @@ function renderDrawer(first){
    ${!['etc','meal'].includes(it.type)&&it.by!=='고객측'?`<div class="sec"><h4>비용 (합계 £)</h4><div class="g3">${fld(it,'bidU','입찰가','number')}${fld(it,'branchU','지사가','number')}${fld(it,'costU','지사원가 (실결제)','number')}</div>
    <div class="tbox" id="mbox"></div><label class="chk"><input type="checkbox" data-k="paid"${it.paid?' checked':''}>지사원가 실결제 확인 (카드·영수증)</label></div>`:''}
    <div class="sec"><h4>📎 파일 (티켓·바우처·컨펌 메일)</h4><div class="files" id="files"></div><div id="upl"></div></div>
-   <div class="sec"><h4>메모</h4>${fld(it,'note',it.type==='meal'?'메모 (FOC·현금 할인 등)':'메모 (누구나)','area')}</div>
+   <div class="sec"><h4>메모</h4>${fld(it,'gnote','가이드에게 보이는 안내 (가이드 링크에 그대로 나와요 · 금액은 적지 마세요)','area')}${fld(it,'note',it.type==='meal'?'내부 메모 — 가이드에게 안 보여요 (FOC·현금 할인 등)':'내부 메모 — 가이드에게 안 보여요','area')}</div>
    <div class="sec"><h4>확인 요청</h4><div class="ifl" id="ifl"></div>
     <div class="nf"><select id="nfto" aria-label="누구에게">${Object.entries(ROLE).filter(([k])=>k!==S.role).map(([k,l])=>`<option value="${k}">${l}에게</option>`).join('')}</select><input id="nftx" placeholder="예: 메뉴 확정됐는지 확인 부탁" aria-label="요청 내용"><button data-act="addflag">요청</button></div></div>
    <div class="sec"><button class="danger" data-act="delitem">이 일정 삭제</button></div>
@@ -1000,6 +1025,9 @@ document.addEventListener('click',e=>{
   if(act==='fmiss'){S.filter='miss';S.tab='plan';renderAll();$('#v-plan').scrollIntoView({behavior:'smooth'});return}
   if(act==='newflag')return newFlag();
   if(act==='editinfo')return infoModal();
+  if(act==='guidelink')return guideModal();
+  if(act==='gtnew'){const p=P();if(!p)return;if(a.dataset.sure){const t=gtok();S.projects[p.id]={...p,gtoken:t};upd('projects/'+p.id,{gtoken:t});guideModal(true);toast('새 링크를 만들었어요. 예전 링크는 이제 안 열려요')}else{a.dataset.sure='1';a.textContent='한 번 더 누르면 예전 링크가 끊겨요';setTimeout(()=>{if(a.isConnected){delete a.dataset.sure;a.textContent='링크 새로 만들기'}},5000)}return}
+  if(act==='copyg'){const i=$('#glink');navigator.clipboard&&navigator.clipboard.writeText(i.value).then(()=>toast('가이드 링크를 복사했어요'),()=>{i.select();toast('링크를 선택했어요. 복사해서 보내 주세요')});return}
   if(act==='copylink'){const i=$('#rqlink');navigator.clipboard&&navigator.clipboard.writeText(i.value).then(()=>toast('링크를 복사했어요'),()=>{i.select();toast('링크를 선택했어요. 복사해서 보내 주세요')});return}
   if(act==='home'){S.home=true;renderAll();window.scrollTo(0,0);return}
   if(act==='openreq'||act==='inbox'){S.home=true;S.inbox=true;S.rq=null;closeItem();renderAll();window.scrollTo(0,0);return}
@@ -1079,10 +1107,62 @@ function newProj(){
   modal(`<h3>새 인센티브</h3><label class="fld"><span>기관명 (고객사)</span><input id="np-org"></label><label class="fld"><span>용역명·짧은 이름</span><input id="np-sv"></label><div class="g2"><label class="fld"><span>시작일</span><input type="date" id="np-s"></label><label class="fld"><span>종료일</span><input type="date" id="np-e"></label></div><div class="g2"><label class="fld"><span>고객 인원</span><input type="number" id="np-pax" inputmode="numeric"></label><label class="fld"><span>인솔자 수</span><input type="number" id="np-ld" inputmode="numeric"></label></div><label class="fld"><span>환율 ₩/£ (비우면 2027년 1,900 · 2026년 2,000)</span><input type="number" id="np-fx" inputmode="decimal" step="any"></label><label class="fld"><span>청구처</span><select id="np-b"><option value="">미확인</option><option>본사</option><option>고객사 직접</option></select></label>`,m=>{const g=i=>m.querySelector(i).value.trim();if(!g('#np-org')||!g('#np-s')||!g('#np-e')){toast('기관명과 기간은 꼭 넣어 주세요');return false}const id=nid(),p={id,org:g('#np-org'),service:g('#np-sv'),short:g('#np-sv'),start:g('#np-s'),end:g('#np-e'),pax:g('#np-pax')?num(g('#np-pax')):'',leaders:g('#np-ld')?num(g('#np-ld')):'',billing:g('#np-b'),fx:g('#np-fx')?num(g('#np-fx')):(g('#np-s').startsWith('2026')?2000:1900),staff:[],at:Date.now()};S.projects[id]=p;put('projects/'+id,p);S.pid=id;S.home=false;try{localStorage.setItem('rp_pid',id)}catch(x){}S.tab='plan';renderAll()});
 }
 
+/* ---------- guide link ---------- */
+function gtok(){const a=new Uint8Array(18);crypto.getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const gUrl=t=>location.origin+location.pathname+'#g='+t;
+function guideModal(keep){
+  let p=P();if(!p)return;
+  if(!p.gtoken){const t=gtok();p={...p,gtoken:t};S.projects[p.id]=p;upd('projects/'+p.id,{gtoken:t})}
+  const html=`<h3>가이드 링크</h3><p class="note">이 링크를 가이드·기사에게 보내면 로그인 없이 일정표를 볼 수 있어요. <b>보이는 것:</b> 날짜별 일정, 시간, 장소·지도, 담당자 연락처, 편명·미팅 포인트·메뉴 같은 운영 정보, 배정된 가이드·통역·기사, 각 일정의 「가이드에게 보이는 안내」. <b>안 보이는 것:</b> 입찰가·지사가·원가·이익, 환율, 내부 메모, 파일·바우처, 확인 요청. 메뉴·객실 같은 칸에 적힌 금액도 「(금액 생략)」으로 가려져요. 여기서 고치면 가이드 화면에도 20초 안에 반영돼요.</p>
+   <div class="rqlink"><input readonly id="glink" value="${esc(gUrl(p.gtoken))}" aria-label="가이드 링크"><button type="button" data-act="copyg">링크 복사</button></div>
+   <label class="fld"><span>가이드 전체 공지 (링크 맨 위에 보여요)</span><textarea id="g-note" rows="4" placeholder="예: 1/4 히드로 T4 08:30 미팅 · 피켓은 「미래항공」 · 비상 연락 지은 07…">${esc(p.gnote||'')}</textarea></label>
+   <p class="note">링크가 다른 사람에게 퍼졌으면 새로 만들어요. 예전 링크는 바로 안 열려요.</p><button type="button" class="linkb" data-act="gtnew">링크 새로 만들기</button>`;
+  if(keep&&$('#glink')){const b=$('#modal .box');b.innerHTML=html+'<div class="acts"><button data-m="x">닫기</button><button class="pri" data-m="ok">공지 저장</button></div>';return}
+  modal(html,m=>{const v=m.querySelector('#g-note').value.trim(),q=P();if(!q)return;if((q.gnote||'')!==v){S.projects[q.id]={...q,gnote:v};upd('projects/'+q.id,{gnote:v});toast('가이드 공지를 저장했어요')}});
+  const a=$('#modal .acts');a.innerHTML='<button data-m="x">닫기</button><button class="pri" data-m="ok">공지 저장</button>';
+}
+const GKEYS={air:['flight','terminal','meet','vehicle','driver'],meal:['menu','guideEat','coachPark'],hotel:['checkin','checkout','rooms','breakfast'],visit:['program','receiver','docs'],exp:['ticket','slot'],move:['vehicle','mins'],etc:[]};
+let GD=null,GERR='',GT=null;
+function renderGuide(){
+  const el=$('#guide');
+  if(!GD){el.innerHTML=`<div class="wrap gw"><p class="note">${GERR?esc(GERR):'일정표를 불러오는 중…'}</p></div>`;return}
+  const p=GD.project||{},items=GD.items||[],dmap={};(GD.days||[]).forEach(d=>{dmap[d.date]=d});
+  const days=tripDays(p),today=iso(new Date());
+  const staff=(p.staff||[]).filter(s=>filled(s.name)&&s.role!=='기타');
+  const tel=v=>`<a href="tel:${esc(String(v).replace(/[^\d+]/g,''))}">${esc(v)}</a>`;
+  const card=it=>{const t=tdef(it.type),href=mapHref(it),cx=it.status==='취소';
+    const lines=[];
+    if(it.addr||it.postcode)lines.push(`<div class="gl"><span>장소</span><div>${esc([it.addr,it.postcode].filter(Boolean).join(' · '))}${href?` <a href="${esc(href)}" target="_blank" rel="noopener">지도</a>`:''}</div></div>`);
+    else if(href)lines.push(`<div class="gl"><span>장소</span><div><a href="${esc(href)}" target="_blank" rel="noopener">지도 열기</a></div></div>`);
+    if(it.contact||it.phone)lines.push(`<div class="gl"><span>담당</span><div>${esc(it.contact||'')} ${it.phone?tel(it.phone):''}</div></div>`);
+    (GKEYS[it.type]||[]).forEach(k=>{if(filled(it[k]))lines.push(`<div class="gl"><span>${esc(k==='mins'?'소요(분)':flab(it.type,k))}</span><div>${esc(it[k])}</div></div>`)});
+    if(filled(it.qty)&&it.type!=='hotel')lines.push(`<div class="gl"><span>인원</span><div>${esc(it.qty)}명</div></div>`);
+    if(it.guideRole)lines.push(`<div class="gl"><span>가이드 역할</span><div>${esc(it.guideRole)}</div></div>`);
+    if(it.interp)lines.push(`<div class="gl"><span>통역</span><div>필요</div></div>`);
+    if(it.by==='고객측')lines.push(`<div class="gl"><span>예약</span><div>고객측 예약</div></div>`);
+    return`<article class="gc${cx?' cx':''}"><div class="gtm"><b>${esc(it.start||'시간 미정')}</b>${it.end?`<span>~ ${esc(it.end)}</span>`:''}</div><div class="gbd"><h4>${emo(it)} ${esc(it.title||'일정')}${cx?' <em class="gx">취소</em>':it.status==='확정'?' <em class="gok">확정</em>':''}</h4>${it.gnote?`<p class="gn">${esc(it.gnote)}</p>`:''}${lines.join('')}</div></article>`};
+  let h=`<div class="wrap gw"><header class="gh"><p class="porg">${esc(p.org||'')}</p><h1 class="ptitle">${esc(p.short||p.service||'일정표')}</h1><div class="pmeta"><span>${esc(p.start||'')} ~ ${esc(p.end||'')}</span>${filled(p.pax)?`<span>고객 ${esc(p.pax)}명</span>`:''}${filled(p.leaders)?`<span>인솔 ${esc(p.leaders)}명</span>`:''}</div></header>`;
+  if(p.gnote)h+=`<div class="gnote">${esc(p.gnote)}</div>`;
+  if(staff.length)h+=`<section class="gst"><h2>배정 인력</h2><ul>${staff.map(s=>`<li><b>${esc(s.name)}</b> <span>${esc(s.role||'')}</span>${s.phone?' '+tel(s.phone):''}<small>${(s.days||[]).map(shortDay).join(', ')}</small></li>`).join('')}</ul></section>`;
+  if(days.length>1)h+=`<nav class="gnav" aria-label="날짜">${days.map((ds,i)=>`<a href="#gd-${ds}" data-gday="${ds}"${ds===today?' class="today"':''}>${i+1}일 ${esc(shortDay(ds))}</a>`).join('')}</nav>`;
+  days.forEach((ds,n)=>{const d=dmap[ds]||{},list=items.filter(i=>i.date===ds).sort(byTime),dt=D(ds),crew=staff.filter(s=>(s.days||[]).includes(ds));
+    h+=`<section class="gday${ds===today?' today':''}" id="gd-${ds}"><div class="gdh"><h3>${dt.getMonth()+1}월 ${dt.getDate()}일 ${WKL[dt.getDay()]} <span>제${n+1}일</span></h3><div class="gdm">${d.region?`<span>${esc(d.region)}</span>`:''}${filled(d.cust)?`<span>고객 ${esc(d.cust)}</span>`:''}${filled(d.lead)?`<span>인솔 ${esc(d.lead)}</span>`:''}${crew.length?`<span>${crew.map(s=>esc(s.role+' '+s.name)).join(' · ')}</span>`:''}</div></div>${list.map(card).join('')||'<p class="note">이날 일정 없음</p>'}</section>`});
+  const odd=items.filter(i=>!days.includes(i.date));if(odd.length)h+=`<section class="gday"><div class="gdh"><h3>날짜 미정</h3></div>${odd.sort(byTime).map(card).join('')}</section>`;
+  const at=GD.at?new Date(GD.at):new Date();
+  h+=`<p class="gfoot">마지막 업데이트 ${at.getHours()}:${String(at.getMinutes()).padStart(2,'0')}:${String(at.getSeconds()).padStart(2,'0')} · 20초마다 자동으로 새로고침돼요${GERR?' · '+esc(GERR):''}</p></div>`;
+  el.innerHTML=h;
+}
+async function loadGuide(){
+  const t=decodeURIComponent(location.hash.slice(3));
+  try{const{data,error}=await sb.rpc('guide_view',{p_token:t});if(error)throw error;if(!data){GD=null;GERR='링크가 맞지 않거나 새 링크로 바뀌었어요. 담당자에게 새 링크를 받아 주세요.';clearInterval(GT)}else{GD=data;GERR=''}}
+  catch(e){GERR='연결이 잠깐 끊겼어요 — 다시 시도 중'}
+  renderGuide();
+}
+
 /* ---------- boot (Supabase) ---------- */
 const SB_URL='https://mcropyzndshpouqascex.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jcm9weXpuZHNocG91cWFzY2V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MjUxNTksImV4cCI6MjExNDIwMTE1OX0.ac30gd1Ax80J3wvsvRKcDKqvL3MkXNs5AWXClBtC774';
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
-const FORM=location.hash==='#request';
+const FORM=location.hash==='#request',GUIDE=/^#g=/.test(location.hash);
 function reqRow(r){return{id:r.id,data:{...(r.data||{}),id:r.id,pid:r.pid||'',at:Date.parse(r.created_at)||0}}}
 function makeDb(){
   return{
@@ -1161,7 +1241,11 @@ async function start(){
   renderAll();
 }
 sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')showSetPw()});
-if(FORM){
+if(GUIDE){
+  document.body.classList.add('formonly','guideonly');
+  ['#home','#flags','#sum','nav.tabs','#login','main'].forEach(s=>{const e=$(s);if(e)e.hidden=true});$('#guide').hidden=false;document.title='일정표 · 빨간바지 투어';$('.logo').textContent='빨간바지 투어 · 일정표';window.addEventListener('hashchange',()=>{if(/^#g=/.test(location.hash))loadGuide()});
+  renderGuide();loadGuide();GT=setInterval(loadGuide,20000);document.addEventListener('click',e=>{const a=e.target.closest('[data-gday]');if(!a)return;e.preventDefault();const t=document.getElementById('gd-'+a.dataset.gday);t&&t.scrollIntoView({behavior:'smooth',block:'start'})});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&GT)loadGuide()});
+}else if(FORM){
   document.body.classList.add('formonly');S.db=makeDb();S.ok=true;S.home=false;S.tab='req';
   ['#home','#flags','#sum','nav.tabs','#login'].forEach(s=>$(s).hidden=true);$('main').hidden=false;['plan','todo','pl'].forEach(t=>$('#v-'+t).hidden=true);$('#v-req').hidden=false;
   renderReq();
